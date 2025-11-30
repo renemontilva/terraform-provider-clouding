@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"time"
@@ -322,7 +323,7 @@ func (r *ServerResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 	if plan.AccessConfiguration != nil {
 		accessConfiguration = &clouding.AccessConfiguration{
-			SshKey:       plan.AccessConfiguration.SshKeyID.ValueString(),
+			SshKeyID:     plan.AccessConfiguration.SshKeyID.ValueString(),
 			Password:     plan.AccessConfiguration.Password.ValueString(),
 			SavePassword: plan.AccessConfiguration.SavePassword.ValueBool(),
 		}
@@ -371,7 +372,7 @@ func (r *ServerResource) Create(ctx context.Context, req resource.CreateRequest,
 	if server.AccessConfiguration != nil {
 		plan.AccessConfiguration = &AccessConfigurationModel{
 			SshKeyID:     types.StringValue(server.AccessConfiguration.SshKeyID),
-			Password:     types.StringValue(server.AccessConfiguration.Password),
+			Password:     plan.AccessConfiguration.Password, // Preserve password from plan as API doesn't return it
 			SavePassword: types.BoolValue(server.AccessConfiguration.SavePassword),
 		}
 	}
@@ -437,6 +438,11 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	err := r.client.GetServerID(&server)
 	if err != nil {
+		if errors.Is(err, clouding.ErrResourceNotFound) {
+			tflog.Info(ctx, fmt.Sprintf("Server %s not found, removing from state", state.Id.ValueString()))
+			resp.State.RemoveResource(ctx)
+			return
+		}
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read server, got error: %s", err))
 		return
 	}
@@ -450,7 +456,7 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if server.AccessConfiguration != nil {
 		state.AccessConfiguration = &AccessConfigurationModel{
 			SshKeyID:     types.StringValue(server.AccessConfiguration.SshKeyID),
-			Password:     types.StringValue(server.AccessConfiguration.Password),
+			Password:     state.AccessConfiguration.Password, // Preserve password from state as API doesn't return it
 			SavePassword: types.BoolValue(server.AccessConfiguration.SavePassword),
 		}
 	}
