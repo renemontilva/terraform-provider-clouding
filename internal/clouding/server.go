@@ -47,7 +47,6 @@ type Server struct {
 }
 
 type AccessConfiguration struct {
-	SshKey       string `json:"ssh_key,omitempty"`
 	SshKeyID     string `json:"sshKeyId,omitempty"`
 	Password     string `json:"password,omitempty"`
 	HasPassword  bool   `json:"hasPassword,omitempty"`
