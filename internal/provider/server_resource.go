@@ -371,7 +371,7 @@ func (r *ServerResource) Create(ctx context.Context, req resource.CreateRequest,
 	if server.AccessConfiguration != nil {
 		plan.AccessConfiguration = &AccessConfigurationModel{
 			SshKeyID:     types.StringValue(server.AccessConfiguration.SshKeyID),
-			Password:     types.StringValue(server.AccessConfiguration.Password),
+			Password:     plan.AccessConfiguration.Password, // Preserve password from plan as API doesn't return it
 			SavePassword: types.BoolValue(server.AccessConfiguration.SavePassword),
 		}
 	}
@@ -450,7 +450,7 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if server.AccessConfiguration != nil {
 		state.AccessConfiguration = &AccessConfigurationModel{
 			SshKeyID:     types.StringValue(server.AccessConfiguration.SshKeyID),
-			Password:     types.StringValue(server.AccessConfiguration.Password),
+			Password:     state.AccessConfiguration.Password, // Preserve password from state as API doesn't return it
 			SavePassword: types.BoolValue(server.AccessConfiguration.SavePassword),
 		}
 	}
