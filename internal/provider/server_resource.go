@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"time"
@@ -437,6 +438,11 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	err := r.client.GetServerID(&server)
 	if err != nil {
+		if errors.Is(err, clouding.ErrResourceNotFound) {
+			tflog.Info(ctx, fmt.Sprintf("Server %s not found, removing from state", state.Id.ValueString()))
+			resp.State.RemoveResource(ctx)
+			return
+		}
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read server, got error: %s", err))
 		return
 	}

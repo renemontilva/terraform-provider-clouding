@@ -2,6 +2,7 @@ package clouding
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"net/http"
 )
@@ -15,6 +16,9 @@ type API struct {
 	Endpoint string
 	Token    string
 }
+
+// ErrResourceNotFound is returned when a resource is not found (404)
+var ErrResourceNotFound = errors.New("resource not found")
 
 type ErrorResponse struct {
 	Type     string                `json:"type"`
