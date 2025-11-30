@@ -39,11 +39,19 @@ type Server struct {
 	PublicIP                      string               `json:"publicIp,omitempty"`
 	PrivateIP                     string               `json:"privateIp,omitempty"`
 	SshKeyID                      string               `json:"sshKeyId,omitempty"`
+	PublicPorts                   []PublicPort         `json:"publicPorts,omitempty"`
 	Firewalls                     []Firewall           `json:"firewalls,omitempty"`
 	Snapshots                     []Snapshot           `json:"snapshots,omitempty"`
 	Backups                       []Backup             `json:"backups,omitempty"`
 	Cost                          ServerCost           `json:"cost,omitempty"`
 	Action                        Action               `json:"action,omitempty"`
+}
+
+type PublicPort struct {
+	ID         string     `json:"id,omitempty"`
+	IPAddress  string     `json:"ipAddress,omitempty"`
+	MacAddress string     `json:"macAddress,omitempty"`
+	Firewalls  []Firewall `json:"firewalls,omitempty"`
 }
 
 type AccessConfiguration struct {
@@ -95,7 +103,14 @@ func (a *API) GetServerID(server *Server) error {
 		return fmt.Errorf("error decoding server: %s", err)
 	}
 	server.FlavorID = server.Flavor
-	server.FirewallID = server.Firewalls[0].ID
+
+	// Extract firewall ID from publicPorts (new API format) or firewalls (legacy)
+	if len(server.PublicPorts) > 0 && len(server.PublicPorts[0].Firewalls) > 0 {
+		server.FirewallID = server.PublicPorts[0].Firewalls[0].ID
+	} else if len(server.Firewalls) > 0 {
+		server.FirewallID = server.Firewalls[0].ID
+	}
+
 	if server.Volume != nil {
 		server.Volume.SsdGb = server.VolumeSizeGb
 		// FIXME: This is a workaround to avoid volume source value inconsistency"
